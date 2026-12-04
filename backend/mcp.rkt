@@ -1,6 +1,6 @@
 #lang racket/base
 
-;; TermPilot MCP server (stdio, zero dependencies): a coding agent's
+;; TermPilot MCP server (stdio, shared transport): a coding agent's
 ;; terminal-access surface over the same store the app and CLI use.
 ;; Tools:
 ;;   list_hosts       -> host labels + addresses
@@ -12,9 +12,10 @@
 ;;                       the governed AI path (redacted; errors
 ;;                       honestly when no API key is configured)
 ;; Protocol: newline-delimited JSON-RPC 2.0 (MCP stdio transport);
-;; initialize / tools/list / tools/call handled, notifications dropped.
+;; lifecycle and JSON-RPC framing handled by mcp-stdio.
 
-(require json
+(require (prefix-in mcp: mcp-stdio)
+         json
          racket/format
          racket/match
          racket/port
@@ -26,7 +27,6 @@
          "evidence.rkt"
          "runproc.rkt")
 
-(define protocol-version "2024-11-05")
 
 (define server-info
   (hasheq 'name "termpilot" 'version "0.3.0"))
@@ -162,47 +162,17 @@
      (text-result (hash-ref r 'text))]
     [else (error 'tools/call "unknown tool ~a" name)]))
 
-(define (reply id result)
-  (write-json (hasheq 'jsonrpc "2.0" 'id id 'result result))
-  (newline))
-
-(define (reply-error id code message)
-  (write-json (hasheq 'jsonrpc "2.0" 'id id
-                      'error (hasheq 'code code 'message message)))
-  (newline))
+(define (serve)
+  (mcp:serve #:name (hash-ref server-info 'name)
+             #:version (hash-ref server-info 'version)
+             #:tools
+             (for/list ([definition (in-list (tool-list))])
+               (define name (hash-ref definition 'name))
+               (mcp:tool name
+                         (hash-ref definition 'description)
+                         (hash-ref definition 'inputSchema)
+                         (lambda (args) (handle-call name args))))))
 
 (module+ main
   (void (store-init!))
-  (let loop ()
-    (define line (read-line))
-    (unless (eof-object? line)
-      (define msg
-        (with-handlers ([exn:fail? (lambda (_) #f)])
-          (string->jsexpr line)))
-      (when msg
-        (define method (hash-ref msg 'method #f))
-        (define id (hash-ref msg 'id #f))
-        (match method
-          ["initialize"
-           (reply id
-                  (hasheq 'protocolVersion protocol-version
-                          'capabilities (hasheq 'tools (hasheq))
-                          'serverInfo server-info))]
-          ["notifications/initialized" (void)]
-          ["tools/list"
-           (reply id (hasheq 'tools (tool-list)))]
-          ["tools/call"
-           (define params (hash-ref msg 'params (hasheq)))
-           (define name (hash-ref params 'name))
-           (with-handlers
-             ([exn:fail?
-               (lambda (e)
-                 (when id
-                   (reply-error id -32000 (exn-message e))))])
-             (define result
-               (handle-call name (hash-ref params 'arguments (hasheq))))
-             (when id
-               (reply id (hasheq 'tools result))))]
-          ["ping" (reply id (hasheq))]
-          [_ (void)]))
-      (loop))))
+  (serve))
