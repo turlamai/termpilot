@@ -137,3 +137,11 @@ raco glaze schema check
 ## License
 
 [AGPL-3.0](LICENSE) — the source stays open and copyleft. Product development is focused on SSH reliability, credential custody, accessibility and verified platform packaging; no paid product gate is planned.
+
+### MCP
+
+Install the pinned transport before running `racket backend/mcp.rkt` from source. Send a complete initialize request and `notifications/initialized` before tool calls. Tool results now use the standard `result.content` shape.
+
+```sh
+raco pkg install --auto --no-docs --name mcp-stdio 'https://github.com/turlamai/mcp-stdio.git#daa11419a56ca9f8a49c6b1673306c0fe9301fdd'
+```
