@@ -62,6 +62,12 @@ jobs:
       - name: Install switchboard
         run: raco pkg install --auto --no-docs --skip-installed git+https://github.com/turlamai/switchboard.git#v0.1
 
+      - name: Install shared MCP transport
+        run: raco pkg install --auto --no-docs --name mcp-stdio 'https://github.com/turlamai/mcp-stdio.git#daa11419a56ca9f8a49c6b1673306c0fe9301fdd'
+
+      - name: MCP protocol smoke (read-only, isolated data)
+        run: raco test backend/tests/mcp-transport-test.rkt
+
       - name: Diagnose script bridge (util-linux dialect)
         if: runner.os == 'Linux'
         run: |
@@ -109,6 +115,12 @@ jobs:
       # releases yet; flip to its first tag when one exists.
       - name: Install switchboard
         run: raco pkg install --auto --no-docs --skip-installed git+https://github.com/turlamai/switchboard.git#v0.1
+
+      - name: Install shared MCP transport
+        run: raco pkg install --auto --no-docs --name mcp-stdio 'https://github.com/turlamai/mcp-stdio.git#daa11419a56ca9f8a49c6b1673306c0fe9301fdd'
+
+      - name: MCP protocol smoke (read-only, isolated data)
+        run: raco test backend/tests/mcp-transport-test.rkt
 
       - name: Compile backend (including ConPTY + Windows smoke path)
         run: raco make backend/main.rkt backend/tests/windows-smoke.rkt
