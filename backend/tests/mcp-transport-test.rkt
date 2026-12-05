@@ -18,9 +18,17 @@
                    'params (hasheq 'name "list_hosts" 'arguments (hasheq)))))
    (define input (open-input-string (apply string-append (map (lambda (r) (string-append (jsexpr->string r) "\n")) requests))))
    (define output (open-output-string))
-   (parameterize ([current-environment-variables env] [current-input-port input] [current-output-port output]
-                  [current-error-port (open-output-string)])
-     (dynamic-require (list 'submod server 'main) #f))
+   (define cust (make-custodian))
+   (dynamic-wind
+    void
+    (lambda ()
+      (parameterize ([current-custodian cust]
+                     [current-namespace (make-base-namespace)]
+                     [current-environment-variables env]
+                     [current-input-port input] [current-output-port output]
+                     [current-error-port (open-output-string)])
+        (dynamic-require (list 'submod server 'main) #f)))
+    (lambda () (custodian-shutdown-all cust)))
    (define replies (for/list ([line (in-lines (open-input-string (get-output-string output)))]) (string->jsexpr line)))
    (check-equal? (map (lambda (r) (hash-ref r 'id)) replies) '(1 2 3 4))
    (check-equal? (hash-ref (hash-ref (car replies) 'error) 'code) -32000)
