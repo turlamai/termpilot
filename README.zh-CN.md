@@ -86,3 +86,11 @@ raco glaze schema check
 ## 许可
 
 [AGPL-3.0](LICENSE)——源码保持开放与传染。产品开发优先验证 SSH 可靠性、凭据安全、可访问性与真实平台发行，不规划收费功能门禁。
+
+### MCP
+
+从源码运行 `racket backend/mcp.rkt` 前安装固定版本的公共传输库。调用工具前需完成 initialize 和 `notifications/initialized` 握手。工具结果使用标准 `result.content` 结构。
+
+```sh
+raco pkg install --auto --no-docs --name mcp-stdio 'https://github.com/turlamai/mcp-stdio.git#daa11419a56ca9f8a49c6b1673306c0fe9301fdd'
+```
